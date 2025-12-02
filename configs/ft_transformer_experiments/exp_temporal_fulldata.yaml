@@ -1,0 +1,96 @@
+# FT-Transformer Temporal Full Data Experiment
+# Fair comparison to European-BERT: NO undersampling, full data
+# Uses same temporal splits as European-BERT
+# Date: November 29, 2025
+
+# Experiment Metadata
+experiment_id: "temporal_fulldata"
+description: "FT-Transformer on temporal splits with FULL data (no undersampling) - fair comparison to BERT"
+comparison_to:
+  - "European-BERT temporal (0.68-0.70 expected)"
+  - "FT-Transformer with undersampling (0.6925)"
+purpose: "Show if FT-Transformer needs undersampling or can work with full data like BERT"
+
+# Data Configuration
+data:
+  dataset_path: "DATA/european_2013_temporal"
+  train_file: "train_050.csv"  # Use 050 split from temporal pool
+  test_file: "test.csv"  # Future test set
+  features:
+    numerical: ["Time", "V1", "V2", "V3", "V4", "V5", "V6", "V7", "V8", "V9", "V10",
+                "V11", "V12", "V13", "V14", "V15", "V16", "V17", "V18", "V19", "V20",
+                "V21", "V22", "V23", "V24", "V25", "V26", "V27", "V28", "Amount"]
+    categorical: []
+    target: "Class"
+
+# Sampling Strategy - NONE (full data like BERT)
+sampling:
+  strategy: "none"  # NO undersampling
+  use_full_data: true
+  comment: "Fair comparison to European-BERT which uses full data"
+
+# Model Architecture (Small - validated from Exp 1.2)
+model:
+  embedding_dim: 32  # Small model prevents overfitting
+  num_layers: 2
+  num_heads: 4
+  attn_dropout: 0.1
+  ff_dropout: 0.1
+
+# Initialization (Important for imbalanced data)
+initialization:
+  output_bias: -6.354  # log(0.0017 / 0.9983) for 576:1 ratio
+  comment: "Proper initialization for extreme imbalance"
+
+# Class Imbalance Handling (Same as BERT - sqrt weighting)
+imbalance:
+  use_class_weights: true
+  weight_type: "sqrt"  # sqrt(neg/pos) like BERT
+  expected_weight: 24.0  # sqrt(576) ≈ 24
+
+# Training Configuration
+training:
+  batch_size: 32  # Small batch (from Exp 1.2)
+  learning_rate: 0.0001
+  num_epochs: 50
+  early_stopping_patience: 10
+  optimizer: "adamw"
+  weight_decay: 0.01
+
+# Output
+output:
+  results_dir: "results/ft_transformer_v2_temporal"
+  experiment_name: "exp_temporal_fulldata"
+  save_predictions: true
+
+# Expected Performance
+expected_results:
+  scenario_optimistic:
+    pr_auc: 0.65
+    comment: "Full data helps, similar to European-BERT"
+  scenario_realistic:
+    pr_auc: 0.60-0.63
+    comment: "Worse than undersampled (0.6925) but fair comparison to BERT"
+  scenario_pessimistic:
+    pr_auc: 0.50-0.55
+    comment: "Struggles without undersampling"
+
+  comparison:
+    european_bert_temporal: "0.68-0.70 (expected)"
+    ft_transformer_undersampled: "0.6925 (unfair - data loss)"
+    vanilla_bert: "0.663"
+
+# Key Insight
+insight: |
+  This experiment answers: "Does FT-Transformer NEED undersampling or is it
+  just better with undersampling?"
+
+  If full-data FT-Trans gets 0.60-0.63:
+  - European-BERT (0.68-0.70) > FT-Trans full (0.60-0.63)
+  - Shows pretraining allows using full data effectively
+  - BERT wins on production viability
+
+  If full-data FT-Trans gets 0.65+:
+  - Similar to European-BERT
+  - Both production-viable (full data)
+  - Choice depends on infrastructure (BERT vs tabular)

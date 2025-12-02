@@ -1,0 +1,89 @@
+# Experiment 3.2: Aggressive Undersampling (10:1)
+# Hypothesis: More balanced data = easier learning
+# Expected: PR-AUC > Exp 3.1
+
+description: "Undersample majority to 10:1 ratio (more balanced)"
+
+# Data Configuration
+data:
+  dataset_name: "european"
+  data_dir: "DATA/european_2013"
+  test_file: "test.csv"
+  features:
+    - "Time"
+    - "V1"
+    - "V2"
+    - "V3"
+    - "V4"
+    - "V5"
+    - "V6"
+    - "V7"
+    - "V8"
+    - "V9"
+    - "V10"
+    - "V11"
+    - "V12"
+    - "V13"
+    - "V14"
+    - "V15"
+    - "V16"
+    - "V17"
+    - "V18"
+    - "V19"
+    - "V20"
+    - "V21"
+    - "V22"
+    - "V23"
+    - "V24"
+    - "V25"
+    - "V26"
+    - "V27"
+    - "V28"
+    - "Amount"
+  target: "Class"
+
+split: "050"
+
+# Model Configuration
+model:
+  architecture: "ft_transformer"
+  embedding_dim: 32
+  num_layers: 2
+  num_heads: 4
+  dropout: 0.1
+  attention_dropout: 0.2
+
+# Training Configuration
+training:
+  output_dir: "results/ft_transformer_v2"
+  learning_rate: 1.0e-3
+  max_epochs: 50
+  patience: 10
+  batch_size: 32
+  seed: 42
+
+# Loss Configuration
+loss:
+  type: "cross_entropy"
+  class_weight: 1.0
+
+# Sampling Configuration - MORE AGGRESSIVE
+sampling:
+  strategy: "undersample"
+  target_ratio: 10        # 10 legit : 1 fraud
+
+# Initialization
+initialization:
+  output_bias: -2.303     # log(1/10) for 10:1 ratio
+
+# Evaluation Configuration
+evaluation:
+  val_split: 0.2
+  stratified: true
+
+# Expected Results
+expected:
+  pr_auc_min: 0.45
+  pr_auc_target: 0.65
+  rationale: "Even more balanced, easier task"
+  risk: "May lose important majority class patterns"

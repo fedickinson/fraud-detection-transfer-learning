@@ -1,0 +1,94 @@
+# MLM Pretraining Configuration for European-BERT
+# European Credit Card 2013 Fraud Dataset
+# Phase 4: In-domain pretraining control
+# Date: November 28, 2025
+
+# Data Configuration
+data:
+  dataset_name: "european"
+  template: "natural"  # Use NATURAL template (validated in Phase 1)
+  data_path: "DATA/text_datasets/european/natural/100.jsonl.gz"
+  num_samples: 227845  # European training transactions (all 100% split data)
+  fraud_rate: 0.00172  # 0.172% fraud rate (extreme imbalance vs. IEEE 3.50%)
+
+# Model Configuration
+model:
+  model_name: "bert-base-uncased"
+  vocab_size: 30522
+  hidden_size: 768
+  num_hidden_layers: 12
+  num_attention_heads: 12
+  max_position_embeddings: 512
+
+# MLM Configuration
+mlm:
+  mlm_probability: 0.15  # Mask 15% of tokens (BERT standard)
+  max_seq_length: 512    # Max tokens per transaction
+
+# Training Configuration
+training:
+  output_dir: "models/european_bert"
+  overwrite_output_dir: true
+
+  # Optimization
+  learning_rate: 5.0e-5  # Same as IEEE (higher than fine-tuning)
+  weight_decay: 0.01
+  adam_beta1: 0.9
+  adam_beta2: 0.999
+  adam_epsilon: 1.0e-8
+  max_grad_norm: 1.0
+
+  # Scheduling
+  num_train_epochs: 3    # Same as IEEE (3 epochs)
+  warmup_steps: 500
+  lr_scheduler_type: "linear"
+
+  # Batch Configuration
+  per_device_train_batch_size: 4  # Reduced from 8 to avoid OOM
+  gradient_accumulation_steps: 8  # Effective batch = 4*8 = 32
+
+  # Performance
+  fp16: true                      # Mixed precision (2x faster, 50% memory)
+  dataloader_num_workers: 4       # Parallel data loading
+  dataloader_pin_memory: true
+
+  # Logging and Checkpointing
+  logging_dir: "models/european_bert/logs"
+  logging_steps: 100
+  save_strategy: "steps"
+  save_steps: 3000                # Fewer samples than IEEE, checkpoint more frequently
+  save_total_limit: 3             # Keep only 3 checkpoints
+
+  # Evaluation
+  evaluation_strategy: "steps"
+  eval_steps: 3000
+  eval_accumulation_steps: 10
+
+  # Reproducibility
+  seed: 42
+
+  # Memory Optimization
+  gradient_checkpointing: true  # Enable to reduce memory usage
+
+# Hardware Configuration
+hardware:
+  recommended_gpu: "RTX A5000"
+  min_vram_gb: 16
+  expected_memory_usage_gb: 18
+  expected_training_time_hours: 4-5  # Faster than IEEE (fewer samples)
+
+# Expected Outcomes
+expected:
+  final_loss: 0.07-0.09
+  final_perplexity: 1.07-1.09
+  comparison_to_vanilla: "Test if in-domain MLM helps vs. cross-dataset (IEEE) transfer"
+  hypothesis: "European-BERT should outperform Fraud-BERT if in-domain pretraining matters"
+  target_pr_auc_improvement: "+5-10% vs vanilla BERT (0.663 → 0.70-0.73)"
+
+# Notes
+notes:
+  - "European dataset has 227K training samples vs. IEEE's 590K"
+  - "Much more extreme class imbalance (0.172% vs. 3.50%)"
+  - "In-domain pretraining control: tests if IEEE→European transfer failed due to domain mismatch"
+  - "If European-BERT ≈ Vanilla BERT, MLM doesn't help fraud detection at all"
+  - "If European-BERT > Fraud-BERT, cross-dataset transfer is the problem"

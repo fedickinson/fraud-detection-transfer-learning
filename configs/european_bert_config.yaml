@@ -1,0 +1,64 @@
+# European-BERT Classification Fine-tuning Configuration
+# Same-Domain Pretraining (European MLM → European Fine-tuning)
+# Date: November 28, 2025
+
+# Model Configuration
+model:
+  model_path: "models/european_bert"  # European-pretrained BERT (NOT IEEE)
+  num_labels: 2  # Binary classification (fraud vs legit)
+
+# Data Configuration
+data:
+  dataset_name: "european"
+  template: "natural"  # Use NATURAL template (validated in Phase 1)
+  data_base_path: "DATA/text_datasets/european/natural"
+  splits: ["005", "010", "025", "050", "100"]  # All 5 data sizes
+  test_file: "test.jsonl.gz"
+
+# Training Configuration (HYBRID Approach from Phase 1)
+training:
+  output_base_dir: "results/european_bert/natural"
+
+  # Hyperparameters (validated from vanilla BERT)
+  learning_rate: 2.0e-5  # Standard BERT fine-tuning LR
+  per_device_train_batch_size: 16
+  per_device_eval_batch_size: 32
+  num_train_epochs: 10
+  weight_decay: 0.01
+
+  # Early stopping
+  early_stopping_patience: 3
+  metric_for_best_model: "pr_auc"
+  greater_is_better: true
+  load_best_model_at_end: true
+
+  # Optimization
+  fp16: true  # Mixed precision for speed
+  dataloader_num_workers: 2
+
+  # Logging and saving
+  logging_steps: 50
+  eval_strategy: "epoch"
+  save_strategy: "epoch"
+  save_total_limit: 2
+  report_to: "none"
+
+  # Reproducibility
+  seed: 42
+
+# Class Imbalance Handling (HYBRID Approach)
+imbalance:
+  use_class_weights: true
+  weight_type: "sqrt"  # Square root scaling: sqrt(neg/pos)
+  special_case_005: true  # Use weight=1.0 for 005 split
+  use_optimal_threshold: true  # Find optimal F1 threshold (not 0.5)
+  stratified_split: true  # Stratify train/val split
+  val_split_ratio: 0.2
+
+# Expected Performance
+baseline:
+  vanilla_bert_avg_pr_auc: 0.663
+  ieee_bert_avg_pr_auc: 0.639  # Negative transfer
+  xgboost_avg_pr_auc: 0.872
+  target_improvement: 0.05  # 5% improvement over vanilla BERT
+  target_pr_auc: 0.68  # 0.663 * 1.05 (conservative due to high perplexity)

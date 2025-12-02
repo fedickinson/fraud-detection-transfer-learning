@@ -1,0 +1,70 @@
+# BERT Hyperparameter Tuning - Config 2
+# Lower Learning Rate + Larger Batch + Longer Training
+# Phase 4: Track 3 - Hyperparameter Optimization
+# Date: November 28, 2025
+
+# Model Configuration
+model:
+  model_path: "bert-base-uncased"  # Use vanilla BERT (not pretrained)
+  num_labels: 2
+
+# Data Configuration
+data:
+  dataset_name: "european"
+  template: "natural"
+  data_base_path: "DATA/text_datasets/european/natural"
+  splits: ["100"]  # Test on split 100 only (fastest iteration)
+  test_file: "test.jsonl.gz"
+
+# Training Configuration
+training:
+  output_base_dir: "results/bert_tuning/config2"
+
+  # TUNED HYPERPARAMETERS
+  learning_rate: 1.0e-5  # Lower LR (0.5x baseline)
+  per_device_train_batch_size: 32  # Larger batch (2x baseline)
+  per_device_eval_batch_size: 64
+  num_train_epochs: 15  # Longer training (1.5x baseline)
+  weight_decay: 0.01
+  warmup_steps: 0  # No warmup
+
+  # Early stopping
+  early_stopping_patience: 4  # More patience for slower convergence
+  metric_for_best_model: "pr_auc"
+  greater_is_better: true
+  load_best_model_at_end: true
+
+  # Optimization
+  fp16: true
+  dataloader_num_workers: 2
+
+  # Logging and saving
+  logging_steps: 50
+  eval_strategy: "epoch"
+  save_strategy: "epoch"
+  save_total_limit: 2
+  report_to: "none"
+
+  # Reproducibility
+  seed: 42
+
+# Class Imbalance Handling
+imbalance:
+  use_class_weights: true
+  weight_type: "sqrt"  # Same as baseline
+  special_case_005: false  # Not testing 005
+  use_optimal_threshold: true
+  stratified_split: true
+  val_split_ratio: 0.2
+
+# Expected Performance
+baseline:
+  vanilla_bert_avg_pr_auc: 0.663
+  target_pr_auc: 0.70  # Target +5% improvement
+
+# Notes
+notes:
+  - "Config 2: Lower LR (1e-5) + larger batch (32) + longer training (15 epochs)"
+  - "Tests if slower, more stable learning helps"
+  - "Larger batch may provide more stable gradients"
+  - "Longer training allows more time to converge"

@@ -1,0 +1,50 @@
+{
+  "dataset": "european",
+  "priority_tiers": {
+    "tier1": [
+      "Time",
+      "Amount"
+    ],
+    "tier2": [
+      "V1",
+      "V2",
+      "V3",
+      "V4",
+      "V5",
+      "V6",
+      "V7",
+      "V8",
+      "V9",
+      "V10",
+      "V11",
+      "V12",
+      "V13",
+      "V14",
+      "V15",
+      "V16",
+      "V17",
+      "V18",
+      "V19",
+      "V20",
+      "V21",
+      "V22",
+      "V23",
+      "V24",
+      "V25",
+      "V26",
+      "V27",
+      "V28"
+    ],
+    "tier3": []
+  },
+  "tier_counts": {
+    "tier1": 2,
+    "tier2": 28,
+    "tier3": 0
+  },
+  "description": {
+    "tier1": "Critical features - always include",
+    "tier2": "Medium importance - include if space permits",
+    "tier3": "Low priority - truncate first when exceeding token limit"
+  }
+}

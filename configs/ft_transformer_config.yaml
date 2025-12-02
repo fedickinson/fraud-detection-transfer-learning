@@ -1,0 +1,145 @@
+# FT-Transformer Configuration for Fraud Detection
+# European Credit Card 2013 Fraud Dataset
+# Phase 4: Tabular Transformer Benchmark
+# Date: November 28, 2025
+
+# Data Configuration
+data:
+  dataset_name: "european"
+  data_dir: "DATA/european_2013"
+  splits: ["005", "010", "025", "050", "100"]
+  test_file: "test.csv"
+
+  # Feature configuration
+  features:
+    - "Time"      # Transaction time
+    - "V1"        # PCA component 1
+    - "V2"        # PCA component 2
+    - "V3"        # PCA component 3
+    - "V4"        # PCA component 4
+    - "V5"        # PCA component 5
+    - "V6"        # PCA component 6
+    - "V7"        # PCA component 7
+    - "V8"        # PCA component 8
+    - "V9"        # PCA component 9
+    - "V10"       # PCA component 10
+    - "V11"       # PCA component 11
+    - "V12"       # PCA component 12
+    - "V13"       # PCA component 13
+    - "V14"       # PCA component 14
+    - "V15"       # PCA component 15
+    - "V16"       # PCA component 16
+    - "V17"       # PCA component 17
+    - "V18"       # PCA component 18
+    - "V19"       # PCA component 19
+    - "V20"       # PCA component 20
+    - "V21"       # PCA component 21
+    - "V22"       # PCA component 22
+    - "V23"       # PCA component 23
+    - "V24"       # PCA component 24
+    - "V25"       # PCA component 25
+    - "V26"       # PCA component 26
+    - "V27"       # PCA component 27
+    - "V28"       # PCA component 28
+    - "Amount"    # Transaction amount
+
+  target: "Class"   # 0=legitimate, 1=fraud
+  num_features: 30
+  num_classes: 2
+
+# Model Configuration (FT-Transformer)
+model:
+  architecture: "ft_transformer"
+
+  # Feature embedding
+  embedding_dim: 64            # Dimensionality of feature embeddings
+  feature_tokenizer_layers: 2  # Layers in feature tokenizer
+
+  # Transformer configuration
+  num_layers: 4                # Number of transformer layers
+  num_heads: 8                 # Number of attention heads
+  ffn_dim: 256                 # Feedforward network hidden dimension
+  dropout: 0.1                 # Dropout rate
+  attention_dropout: 0.2       # Attention dropout rate
+
+  # Output
+  output_dim: 2                # Binary classification
+
+# Training Configuration
+training:
+  output_dir: "results/ft_transformer"
+
+  # Optimization
+  learning_rate: 1.0e-3        # Higher LR than BERT (tabular models)
+  weight_decay: 1.0e-5         # L2 regularization
+  optimizer: "AdamW"
+
+  # Scheduling
+  max_epochs: 50               # Max epochs (early stopping will kick in)
+  patience: 10                 # Early stopping patience
+  min_delta: 0.001             # Minimum improvement for early stopping
+
+  # Batch Configuration
+  batch_size: 128              # Reduced from 256 to avoid training crash on larger splits
+
+  # Hardware
+  device: "cuda"               # Use GPU
+  num_workers: 4               # Data loading workers
+
+  # Reproducibility
+  seed: 42
+
+# Class Imbalance Handling
+imbalance:
+  use_class_weights: true
+  weight_type: "sqrt"          # Square root scaling (same as BERT)
+  use_optimal_threshold: true   # Find best F1 threshold
+  special_case_005: true       # Use weight=1.0 for 005 split
+
+# Evaluation Configuration
+evaluation:
+  metrics:
+    - "pr_auc"                 # Primary metric
+    - "roc_auc"                # Secondary metric
+    - "f1"                     # F1 score at optimal threshold
+    - "precision"
+    - "recall"
+
+  # Validation split
+  val_split: 0.2               # 80/20 train/val split
+  stratified: true             # Stratified split (preserve fraud rate)
+
+# Comparison Baselines
+baseline:
+  xgboost_pr_auc: 0.851        # XGBoost performance
+  vanilla_bert_pr_auc: 0.663   # Vanilla BERT performance
+  fraud_bert_pr_auc: 0.639     # Fraud-BERT performance
+  target_pr_auc: 0.820         # Target: Competitive with XGBoost
+
+# Expected Outcomes
+expected:
+  best_case: "FT-Transformer beats XGBoost (0.87+ PR-AUC)"
+  middle_case: "FT-Transformer competitive with XGBoost (0.82-0.85)"
+  worst_case: "FT-Transformer loses to XGBoost but beats BERT (0.70-0.80)"
+  hypothesis: "Tabular transformers should outperform text transformers (no information loss)"
+
+# Hardware Requirements
+hardware:
+  recommended_gpu: "RTX A5000 or RTX 3090"
+  min_vram_gb: 8
+  expected_memory_usage_gb: 6
+  expected_training_time_per_split:
+    "005": "~15 minutes"
+    "010": "~20 minutes"
+    "025": "~30 minutes"
+    "050": "~40 minutes"
+    "100": "~45 minutes"
+  total_time: "~2.5 hours for all 5 splits"
+
+# Notes
+notes:
+  - "FT-Transformer uses Feature Tokenization (each feature → embedding)"
+  - "No text conversion required - works directly on numerical features"
+  - "Architecture from 'Revisiting Deep Learning Models for Tabular Data' (2021)"
+  - "Proven to beat XGBoost on several tabular benchmarks"
+  - "Uses pytorch-tabular library for implementation"

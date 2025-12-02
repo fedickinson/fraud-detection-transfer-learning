@@ -1,0 +1,84 @@
+# MLM Pretraining Configuration for Fraud-BERT
+# IEEE-CIS 2019 Fraud Dataset
+# Date: November 27, 2025
+
+# Data Configuration
+data:
+  dataset_name: "ieee"
+  template: "natural"  # Use NATURAL template (validated in Phase 1)
+  data_path: "DATA/text_datasets/ieee/natural/train.jsonl.gz"
+  num_samples: 590540  # Total IEEE transactions
+  fraud_rate: 0.0350   # 3.50% fraud rate
+
+# Model Configuration
+model:
+  model_name: "bert-base-uncased"
+  vocab_size: 30522
+  hidden_size: 768
+  num_hidden_layers: 12
+  num_attention_heads: 12
+  max_position_embeddings: 512
+
+# MLM Configuration
+mlm:
+  mlm_probability: 0.15  # Mask 15% of tokens (BERT standard)
+  max_seq_length: 512    # Max tokens per transaction
+
+# Training Configuration
+training:
+  output_dir: "models/fraud_bert_ieee"
+  overwrite_output_dir: true
+
+  # Optimization
+  learning_rate: 5.0e-5  # Higher than fine-tuning (2e-5)
+  weight_decay: 0.01
+  adam_beta1: 0.9
+  adam_beta2: 0.999
+  adam_epsilon: 1.0e-8
+  max_grad_norm: 1.0
+
+  # Scheduling
+  num_train_epochs: 3
+  warmup_steps: 500
+  lr_scheduler_type: "linear"
+
+  # Batch Configuration
+  per_device_train_batch_size: 8
+  gradient_accumulation_steps: 4  # Effective batch = 8*4 = 32
+
+  # Performance
+  fp16: true                      # Mixed precision (2x faster, 50% memory)
+  dataloader_num_workers: 4       # Parallel data loading
+  dataloader_pin_memory: true
+
+  # Logging and Checkpointing
+  logging_dir: "models/fraud_bert_ieee/logs"
+  logging_steps: 100
+  save_strategy: "steps"
+  save_steps: 5000
+  save_total_limit: 3  # Keep only 3 checkpoints
+
+  # Evaluation
+  evaluation_strategy: "steps"
+  eval_steps: 5000
+  eval_accumulation_steps: 10
+
+  # Reproducibility
+  seed: 42
+
+  # Memory Optimization (if needed)
+  # gradient_checkpointing: true  # Uncomment if OOM errors
+
+# Hardware Configuration
+hardware:
+  recommended_gpu: "RTX A5000"
+  min_vram_gb: 24
+  expected_memory_usage_gb: 20
+  expected_training_time_hours: 8-10
+
+# Expected Outcomes
+expected:
+  final_loss: 0.6
+  final_perplexity: 2.0
+  improvement_over_vanilla: "+10-20%"
+  target_pr_auc_european: 0.75-0.82

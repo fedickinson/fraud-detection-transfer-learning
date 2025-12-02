@@ -1,0 +1,71 @@
+# BERT Hyperparameter Tuning - Config 3
+# Full Class Weight (instead of sqrt)
+# Phase 4: Track 3 - Hyperparameter Optimization
+# Date: November 28, 2025
+
+# Model Configuration
+model:
+  model_path: "bert-base-uncased"  # Use vanilla BERT (not pretrained)
+  num_labels: 2
+
+# Data Configuration
+data:
+  dataset_name: "european"
+  template: "natural"
+  data_base_path: "DATA/text_datasets/european/natural"
+  splits: ["100"]  # Test on split 100 only (fastest iteration)
+  test_file: "test.jsonl.gz"
+
+# Training Configuration
+training:
+  output_base_dir: "results/bert_tuning/config3"
+
+  # TUNED HYPERPARAMETERS
+  learning_rate: 2.0e-5  # Same as baseline
+  per_device_train_batch_size: 16  # Same as baseline
+  per_device_eval_batch_size: 32
+  num_train_epochs: 10  # Same as baseline
+  weight_decay: 0.01
+  warmup_steps: 0  # No warmup
+
+  # Early stopping
+  early_stopping_patience: 3
+  metric_for_best_model: "pr_auc"
+  greater_is_better: true
+  load_best_model_at_end: true
+
+  # Optimization
+  fp16: true
+  dataloader_num_workers: 2
+
+  # Logging and saving
+  logging_steps: 50
+  eval_strategy: "epoch"
+  save_strategy: "epoch"
+  save_total_limit: 2
+  report_to: "none"
+
+  # Reproducibility
+  seed: 42
+
+# Class Imbalance Handling
+imbalance:
+  use_class_weights: true
+  weight_type: "full"  # TUNED: Full weight instead of sqrt
+  special_case_005: false  # Not testing 005
+  use_optimal_threshold: true
+  stratified_split: true
+  val_split_ratio: 0.2
+
+# Expected Performance
+baseline:
+  vanilla_bert_avg_pr_auc: 0.663
+  target_pr_auc: 0.70  # Target +5% improvement
+
+# Notes
+notes:
+  - "Config 3: Full class weight (ratio) instead of sqrt(ratio)"
+  - "Tests if stronger weighting of fraud class helps"
+  - "Full weight = legit_count / fraud_count (very large for 0.172% fraud rate)"
+  - "May help model focus more on minority class"
+  - "Risk: May be too aggressive and cause instability"

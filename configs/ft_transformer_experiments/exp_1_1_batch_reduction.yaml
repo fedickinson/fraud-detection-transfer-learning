@@ -1,0 +1,88 @@
+# Experiment 1.1: Batch Size Reduction + No Weighting
+# Hypothesis: Replicate 005 split success pattern on 050 split
+# Expected: PR-AUC > 0.3
+
+description: "Batch size reduction (32) + no class weighting + output bias init"
+
+# Data Configuration
+data:
+  dataset_name: "european"
+  data_dir: "DATA/european_2013"
+  test_file: "test.csv"
+  features:
+    - "Time"
+    - "V1"
+    - "V2"
+    - "V3"
+    - "V4"
+    - "V5"
+    - "V6"
+    - "V7"
+    - "V8"
+    - "V9"
+    - "V10"
+    - "V11"
+    - "V12"
+    - "V13"
+    - "V14"
+    - "V15"
+    - "V16"
+    - "V17"
+    - "V18"
+    - "V19"
+    - "V20"
+    - "V21"
+    - "V22"
+    - "V23"
+    - "V24"
+    - "V25"
+    - "V26"
+    - "V27"
+    - "V28"
+    - "Amount"
+  target: "Class"
+
+# Split to train on
+split: "050"
+
+# Model Configuration
+model:
+  architecture: "ft_transformer"
+  embedding_dim: 64      # Keep original
+  num_layers: 4          # Keep original
+  num_heads: 8           # Keep original
+  dropout: 0.1
+  attention_dropout: 0.2
+
+# Training Configuration
+training:
+  output_dir: "results/ft_transformer_v2"
+  learning_rate: 1.0e-3
+  max_epochs: 50
+  patience: 10
+  batch_size: 32         # CHANGED from 128 (key change!)
+  seed: 42
+
+# Loss Configuration
+loss:
+  type: "cross_entropy"  # Standard loss
+  class_weight: 1.0      # CHANGED: No weighting (like 005 split)
+
+# Sampling Configuration
+sampling:
+  strategy: "none"       # No undersampling
+
+# Initialization
+initialization:
+  output_bias: "auto"    # CHANGED: Auto-calculate bias = log(0.00172 / 0.99828) ≈ -6.36
+
+# Evaluation Configuration
+evaluation:
+  val_split: 0.2
+  stratified: true
+
+# Expected Results
+expected:
+  pr_auc_min: 0.3
+  pr_auc_target: 0.5
+  rationale: "Replicate 005 split success (0.682 PR-AUC) with same config"

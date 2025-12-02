@@ -1,0 +1,88 @@
+# Experiment 3.1: Moderate Undersampling (20:1)
+# Hypothesis: Reducing class imbalance helps model learn
+# Expected: PR-AUC > 0.4
+
+description: "Undersample majority to 20:1 ratio + small model + batch 32"
+
+# Data Configuration
+data:
+  dataset_name: "european"
+  data_dir: "DATA/european_2013"
+  test_file: "test.csv"
+  features:
+    - "Time"
+    - "V1"
+    - "V2"
+    - "V3"
+    - "V4"
+    - "V5"
+    - "V6"
+    - "V7"
+    - "V8"
+    - "V9"
+    - "V10"
+    - "V11"
+    - "V12"
+    - "V13"
+    - "V14"
+    - "V15"
+    - "V16"
+    - "V17"
+    - "V18"
+    - "V19"
+    - "V20"
+    - "V21"
+    - "V22"
+    - "V23"
+    - "V24"
+    - "V25"
+    - "V26"
+    - "V27"
+    - "V28"
+    - "Amount"
+  target: "Class"
+
+split: "050"
+
+# Model Configuration
+model:
+  architecture: "ft_transformer"
+  embedding_dim: 32
+  num_layers: 2
+  num_heads: 4
+  dropout: 0.1
+  attention_dropout: 0.2
+
+# Training Configuration
+training:
+  output_dir: "results/ft_transformer_v2"
+  learning_rate: 1.0e-3
+  max_epochs: 50
+  patience: 10
+  batch_size: 32
+  seed: 42
+
+# Loss Configuration
+loss:
+  type: "cross_entropy"
+  class_weight: 1.0       # No weighting needed with balanced data
+
+# Sampling Configuration - KEY CHANGE
+sampling:
+  strategy: "undersample"
+  target_ratio: 20        # 20 legit : 1 fraud (from 576:1)
+
+# Initialization
+initialization:
+  output_bias: -2.996     # log(1/20) for 20:1 ratio
+
+# Evaluation Configuration
+evaluation:
+  val_split: 0.2
+  stratified: true
+
+# Expected Results
+expected:
+  pr_auc_min: 0.4
+  pr_auc_target: 0.6
+  rationale: "Springer paper shows balanced sets work well for baselines"

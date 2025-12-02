@@ -1,0 +1,77 @@
+# MLM Pretraining Configuration for European-BERT (050 Split)
+# High-Data Regime: 113,923 transactions
+# Phase 4B: Test if MLM helps with substantial data
+
+# Data Configuration
+data:
+  dataset_name: "european"
+  template: "natural"
+  data_path: "DATA/text_datasets/european/natural/050.jsonl.gz"
+  num_samples: 113923  # 50% of European training data
+  fraud_rate: 0.00172
+
+# Model Configuration
+model:
+  model_name: "bert-base-uncased"
+  vocab_size: 30522
+  hidden_size: 768
+  num_hidden_layers: 12
+  num_attention_heads: 12
+  max_position_embeddings: 512
+
+# MLM Configuration
+mlm:
+  mlm_probability: 0.15
+  max_seq_length: 512
+
+# Training Configuration
+training:
+  output_dir: "models/european_bert_050"
+  overwrite_output_dir: true
+
+  # Optimization
+  learning_rate: 5.0e-5
+  weight_decay: 0.01
+  adam_beta1: 0.9
+  adam_beta2: 0.999
+  adam_epsilon: 1.0e-8
+  max_grad_norm: 1.0
+
+  # Scheduling
+  num_train_epochs: 3
+  warmup_steps: 400
+  lr_scheduler_type: "linear"
+
+  # Batch Configuration
+  per_device_train_batch_size: 5
+  gradient_accumulation_steps: 6  # Effective batch = 30
+
+  # Performance
+  fp16: true
+  dataloader_num_workers: 4
+  dataloader_pin_memory: true
+
+  # Logging and Checkpointing
+  logging_dir: "models/european_bert_050/logs"
+  logging_steps: 100
+  save_strategy: "steps"
+  save_steps: 2000
+  save_total_limit: 3
+
+  # Evaluation
+  evaluation_strategy: "steps"
+  eval_steps: 2000
+  eval_accumulation_steps: 10
+
+  # Reproducibility
+  seed: 42
+
+  # Memory Optimization
+  gradient_checkpointing: true
+
+# Expected Outcomes
+expected:
+  training_time_hours: 3.0
+  total_steps: ~10253  # (113923 * 0.9 / 30) * 3 epochs
+  hypothesis: "Test if 114K samples approaches full-data performance"
+  expectation: "Should match or exceed 100 split performance"
